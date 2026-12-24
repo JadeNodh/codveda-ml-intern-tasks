@@ -1,0 +1,27 @@
+name: Run every task
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python level1/data_preprocessing.py
+      - run: python level1/linear_regression.py
+      - run: python level2/logistic_regression.py
+      - run: python level2/kmeans_clustering.py
+      - run: jupyter nbconvert --to notebook --execute --output-dir /tmp level3/random_forest_churn/churn_model.ipynb level3/svm/svm_iris.ipynb

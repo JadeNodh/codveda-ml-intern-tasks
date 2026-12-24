@@ -1,65 +1,42 @@
-# Import libraries
+"""Level 2, Task 1: predict which customers leave, with logistic regression."""
+from pathlib import Path
+
 import pandas as pd
-import numpy as np
-
-from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler, LabelEncoder
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
-# -----------------------------
-# 1. Load dataset (FIXED PATH)
-# -----------------------------
-df = pd.read_csv("datasets/Churn_Prediction_Data/churn-bigml-80.csv")
+DATA = Path(__file__).parents[1] / "datasets" / "Churn_Prediction_Data"
 
-print("Dataset loaded successfully!")
-print(df.head())
 
-# -----------------------------
-# 2. Drop unnecessary columns
-# -----------------------------
-df.drop(["State", "Area code"], axis=1, inplace=True)
+def load(name):
+    df = pd.read_csv(DATA / name)
+    y = df["Churn"]
+    # Each charge is the minutes times a fixed rate, so it repeats the same fact
+    charges = [column for column in df if column.endswith("charge")]
+    X = df.drop(columns=["Churn", "State", "Area code", *charges])
+    for plan in ["International plan", "Voice mail plan"]:
+        X[plan] = (X[plan] == "Yes").astype(int)
+    return X, y
 
-# -----------------------------
-# 3. Encode categorical data
-# -----------------------------
-for col in df.select_dtypes(include='object').columns:
-    le = LabelEncoder()
-    df[col] = le.fit_transform(df[col])
 
-# -----------------------------
-# 4. Split features & target
-# -----------------------------
-X = df.drop("Churn", axis=1)
-y = df["Churn"]
+# The dataset comes already split: learn from one file, test on the other
+X_train, y_train = load("churn-bigml-80.csv")
+X_test, y_test = load("churn-bigml-20.csv")
 
-# -----------------------------
-# 5. Feature Scaling
-# -----------------------------
-scaler = StandardScaler()
-X = scaler.fit_transform(X)
+print(f"Customers who left: {y_test.mean():.0%} of the test file")
+print(f"Accuracy of always answering 'stays': {1 - y_test.mean():.2f}")
 
-# -----------------------------
-# 6. Train-test split
-# -----------------------------
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42
-)
+# "balanced" makes the few customers who left count as much as the many who stayed
+for name, weight in [("Plain", None), ("Balanced", "balanced")]:
+    model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000, class_weight=weight))
+    model.fit(X_train, y_train)
+    predicted = model.predict(X_test)
+    print(f"\n{name} model, accuracy {accuracy_score(y_test, predicted):.2f}")
+    print(confusion_matrix(y_test, predicted))
+    print(classification_report(y_test, predicted, target_names=["Stayed", "Left"]))
 
-# -----------------------------
-# 7. Train model
-# -----------------------------
-model = LogisticRegression(max_iter=1000)
-model.fit(X_train, y_train)
-
-# -----------------------------
-# 8. Predictions
-# -----------------------------
-y_pred = model.predict(X_test)
-
-# -----------------------------
-# 9. Evaluation
-# -----------------------------
-print("\nAccuracy:", accuracy_score(y_test, y_pred))
-print("\nConfusion Matrix:\n", confusion_matrix(y_test, y_pred))
-print("\nClassification Report:\n", classification_report(y_test, y_pred))
+print("Strongest effects in the balanced model:")
+effects = pd.Series(model[-1].coef_[0], X_train.columns)
+print(effects.sort_values(key=abs, ascending=False).head(5).round(2).to_string())
