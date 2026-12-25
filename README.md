@@ -1,235 +1,51 @@
-# Codveda ML Internship
+# Codveda Machine Learning Internship
 
-This repository contains my Machine Learning internship tasks completed as part of the Codveda Technologies internship program.
+Six machine learning tasks from my internship at Codveda Technologies, from preparing data to tuning a model.
 
----
+**Best result:** a random forest that finds 87% of the customers about to leave a phone company, tested on customers it had never seen.
 
-## 📁 Project Structure
+![Confusion matrix of the churn model](level3/random_forest_churn/outputs/confusion_matrix.png)
 
-- Level 1: Basic Machine Learning
-- Level 2: Intermediate Machine Learning
-- Level 3: Advanced Machine Learning
+## Results
 
----
+| Task | Method | Result |
+| --- | --- | --- |
+| [Data preprocessing](level1/data_preprocessing.py) | Filling gaps, scaling, one-hot encoding | 19 raw columns become 71 ready for a model |
+| [House prices](level1/linear_regression.py) | Linear regression | R² 0.67 on the test houses, 0.72 on average over five splits |
+| [Customer churn](level2/logistic_regression.py) | Logistic regression | Finds 77% of leaving customers, but only 36% of its warnings are right |
+| [Customer groups](level2/kmeans_clustering.py) | K-means | 3 groups, with weak separation (silhouette 0.19) |
+| [Customer churn](level3/random_forest_churn/churn_model.ipynb) | Random forest | Finds 87% of leaving customers, accuracy 98%, no false alarms among 572 who stayed |
+| [Iris flowers](level3/svm/svm_iris.ipynb) | Support vector machine | 96 to 97% accuracy with all four measurements |
 
-# ✅ Level 1 – Basic Machine Learning
+## What I learned
 
-## 🔹 Task 1: Data Preprocessing
+- **Accuracy can mislead.** Only 14% of customers leave, so always answering "stays" is already 86% accurate. The plain logistic regression scored 85% and found just 19% of the customers who left.
+- **A good column beats tuning.** Adding up each customer's whole bill raised the share of leaving customers found from 65% to 85% in cross-validation.
+- **Keep the test data away from the model.** The churn tasks learn from one file and are tested on the other. Scaling is learned from the training rows only.
+- **One split can be luck.** With 30 test flowers, one flower moves the score by 3 points. Averaged over 50 splits, the linear and RBF kernels score about the same.
+- **Groups are not always deep.** K-means split customers by which phone plan they have. That is still useful: 44% of the international plan group left, against 5% of the voice mail group.
 
-### 📌 Description:
-Preprocessed a raw dataset to make it suitable for machine learning.
+![House prices, actual and predicted](level1/outputs/actual_vs_predicted.png)
 
-### ⚙️ Steps Performed:
-- Handled missing values:
-  - Numerical → filled with mean
-  - Categorical → filled with mode
-- Encoded categorical variables using Label Encoding
-- Scaled numerical features using StandardScaler
-- Split dataset into training and testing sets (80/20)
+## Run it
 
-### 🛠️ Tools Used:
-- Python
-- Pandas
-- Scikit-learn
+You need Python 3.12 or newer.
 
----
+```
+pip install -r requirements.txt
+python level1/data_preprocessing.py
+python level1/linear_regression.py
+python level2/logistic_regression.py
+python level2/kmeans_clustering.py
+jupyter notebook level3
+```
 
-## 🔹 Task 2: Linear Regression
+Charts are saved in the `outputs` folder beside each task.
 
-### 📌 Description:
-Built a Linear Regression model to predict house prices.
+## Data
 
-### 📊 Dataset:
-- House Price Dataset (Boston Housing-style dataset)
+Everything is in `datasets/`. The churn files, `iris.csv` and the house prices are used here. The house prices are the 1970s Boston data, which has a column based on race (`B`), so it is only good for practice. The stock price and sentiment files came with the internship and are not used yet.
 
-### ⚙️ Steps Performed:
-- Loaded and cleaned dataset
-- Applied proper column naming
-- Trained Linear Regression model
-- Evaluated model performance
+## Author
 
-### 📈 Evaluation Metrics:
-- Mean Squared Error (MSE): **19.37**
-- R² Score: **0.65**
-
-### 🔍 Insights:
-- RM (number of rooms) has a **positive impact** on house price
-- LSTAT (lower status population) has a **negative impact** on house price
-
-### 🛠️ Tools Used:
-- Python
-- Pandas
-- Scikit-learn
-- Matplotlib (for visualization)
-
----
-
-# ✅ Level 2 – Intermediate Machine Learning
-
-## 🔹 Task 1: Logistic Regression
-
-### 📌 Description:
-Built a Logistic Regression model to predict customer churn.
-
-### 📊 Dataset:
-- Churn Prediction Dataset (churn-bigml-80.csv)
-
-### ⚙️ Steps Performed:
-- Loaded and cleaned the churn dataset
-- Dropped unnecessary columns (State, Area code)
-- Encoded categorical variables using Label Encoding
-- Scaled features using StandardScaler
-- Split dataset into training and testing sets (80/20)
-- Trained Logistic Regression model
-- Evaluated model performance
-
-### 📈 Evaluation Metrics:
-- Accuracy Score
-- Confusion Matrix
-- Classification Report (Precision, Recall, F1-Score)
-
-### 🔍 Insights:
-- Features like account length, charges, and customer service calls are key predictors for churn
-- Binary classification distinguishes between churned and retained customers
-
-### 🛠️ Tools Used:
-- Python
-- Pandas
-- Scikit-learn
-
----
-
-## 🔹 Task 2: K-Means Clustering
-
-### 📌 Description:
-Built a K-Means Clustering model for customer segmentation.
-
-### 📊 Dataset:
-- Churn Prediction Dataset (churn-bigml-80.csv)
-
-### ⚙️ Steps Performed:
-- Loaded and preprocessed the dataset
-- Removed target variable (unsupervised learning approach)
-- Scaled features using StandardScaler
-- Applied Elbow Method to find optimal number of clusters
-- Applied K-Means with K=3 clusters
-- Visualized clusters in 2D space
-
-### 📈 Evaluation Metrics:
-- Within-Cluster Sum of Squares (WCSS) for Elbow Method
-- Cluster distribution analysis
-
-### 🔍 Insights:
-- Customers naturally segment into distinct groups based on usage patterns
-- Elbow method shows optimal K around 3-4 clusters
-
-### 🛠️ Tools Used:
-- Python
-- Pandas
-- Scikit-learn
-- Matplotlib (for visualization)
-
----
-
-# 🚀 Key Learnings
-
-- Data preprocessing and cleaning techniques
-- Handling real-world dataset issues (formatting, missing data)
-- Building and evaluating regression models
-- Understanding feature impact on predictions
-
----
-
-# 🔥 Level 3 – Advanced Machine Learning
-
-## 🔹 Task 1: Random Forest Classifier (Customer Churn)
-
-### 📌 Description:
-Built a Random Forest model to predict whether a customer will churn based on telecom dataset features.
-
-### 📊 Dataset:
-- Churn BigML Dataset
-
-### ⚙️ Steps Performed:
-- Data preprocessing and encoding
-- Removed irrelevant features (e.g., phone number)
-- Split dataset into training and testing sets
-- Trained Random Forest Classifier
-- Performed hyperparameter tuning using GridSearchCV
-- Evaluated model using classification metrics
-- Applied cross-validation
-- Extracted feature importance
-
-### 📈 Evaluation Metrics:
-- Accuracy (Baseline): ~0.90+
-- Accuracy (Tuned): ~0.90+
-- Cross-validation Score: ~0.88+
-
-### 🔍 Insights:
-- Customer service calls strongly influence churn
-- International plan users are more likely to churn
-- Feature importance helps identify key business drivers
-
-### 🛠️ Tools Used:
-- Python
-- Pandas
-- Scikit-learn
-- Matplotlib
-
----
-
-## 🔹 Task 2: Support Vector Machine (SVM)
-
-### 📌 Description:
-Implemented SVM models to classify iris flower species and compared different kernel performances.
-
-### 📊 Dataset:
-- Iris Dataset
-
-### ⚙️ Steps Performed:
-- Data preprocessing and encoding
-- Selected two features for visualization
-- Applied feature scaling using StandardScaler
-- Trained SVM models using:
-  - Linear Kernel
-  - RBF Kernel
-- Compared performance of both models
-- Visualized decision boundaries
-
-### 📈 Evaluation Metrics:
-- Linear Kernel Accuracy: ~0.90+
-- RBF Kernel Accuracy: ~0.95+
-
-### 🔍 Insights:
-- RBF kernel performs better for non-linear data
-- SVM is highly effective for classification tasks
-- Decision boundary visualization improves model interpretability
-
-### 🛠️ Tools Used:
-- Python
-- Pandas
-- Scikit-learn
-- Matplotlib
-
----
-
-# 🚀 Updated Key Learnings
-
-- Advanced classification techniques (Random Forest, SVM)
-- Hyperparameter tuning and model optimization
-- Cross-validation for reliable evaluation
-- Feature importance and model interpretability
-- Kernel-based learning in SVM
-
----
-
-# 🔗 Updated Future Work
-
-- Implement Neural Networks using TensorFlow/Keras
-- Explore Deep Learning for classification tasks
-- Apply ML models to real-world datasets
-
-# 📌 Author
-
-**Pasindu Janodh Chandupa Dissanayaka**  
-Machine Learning Enthusiast | Software Engineering Undergraduate
+Pasindu Janodh Chandupa Dissanayaka, Software Engineering undergraduate

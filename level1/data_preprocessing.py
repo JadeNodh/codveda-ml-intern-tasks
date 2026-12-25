@@ -1,55 +1,43 @@
-# Import necessary libraries for data preprocessing
+"""Level 1, Task 1: turn the raw churn table into numbers a model can learn from."""
+from pathlib import Path
+
 import pandas as pd
-import numpy as np
-
-from sklearn.preprocessing import StandardScaler, LabelEncoder
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
 from sklearn.model_selection import train_test_split
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-# Load Dataset
-df_file_path = './datasets/house_Prediction_Data_Set.csv'  # Update this path to your dataset
-df = pd.read_csv(df_file_path)
+DATA = Path(__file__).parents[1] / "datasets"
 
-print("Original Data:\n", df.head()) # Display the first few rows of the dataset
+df = pd.read_csv(DATA / "Churn_Prediction_Data" / "churn-bigml-80.csv")
+print("Raw data:", df.shape)
+print("Missing values:", df.isna().sum().sum())
 
-# Handle Missing Values
-# Check for missing values
-print("\nMissing Values:\n", df.isnull().sum())
+X = df.drop(columns="Churn")
+y = df["Churn"]
 
-# Handle missing values (clean version)
+# Area code is a label, not an amount, so it is treated as a category
+categories = ["State", "Area code", "International plan", "Voice mail plan"]
+numbers = [column for column in X if column not in categories]
 
-# Numerical columns
-for col in df.select_dtypes(include=np.number).columns:
-    df[col] = df[col].fillna(df[col].mean())
+# This file has no gaps, but the steps that fill them are here for data that does
+prepare = ColumnTransformer([
+    ("numbers", make_pipeline(SimpleImputer(strategy="mean"), StandardScaler()), numbers),
+    ("categories", make_pipeline(
+        SimpleImputer(strategy="most_frequent"),
+        OneHotEncoder(handle_unknown="ignore", drop="if_binary", sparse_output=False),
+    ), categories),
+])
 
-# Categorical columns
-for col in df.select_dtypes(include='object').columns:
-    df[col] = df[col].fillna(df[col].mode()[0])    
-    
-# Encode Categorical Variables
-label_encoders = {}
+# Split first. The averages and scales then come from the training rows only,
+# so nothing about the test rows leaks into the model.
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+X_train = prepare.fit_transform(X_train)
+X_test = prepare.transform(X_test)
 
-for col in df.select_dtypes(include=[object]).columns:
-    le = LabelEncoder()
-    df[col] = le.fit_transform(df[col])
-    label_encoders[col] = le  # Store the label encoder for future use
-    
-# Feature Scaling
-scaler = StandardScaler()
+print("Training features:", X_train.shape)
+print("Testing features: ", X_test.shape)
 
-numerical_cols = df.select_dtypes(include=[np.number]).columns
-df[numerical_cols] = scaler.fit_transform(df[numerical_cols])
-
-# Split the dataset into features and target variable
-# Assume last column is the target variable
-X = df.iloc[:, :-1]  # Features
-y = df.iloc[:, -1]   # Target variable
-
-# Split the dataset into training and testing sets
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
-
-print("\nPreprocessed Data:\n", df.head()) # Display the first few rows of the preprocessed dataset
-
-print("\nTraining Features Shape:", X_train.shape)  
-print("Testing Features Shape:", X_test.shape)
-
-
+ready = pd.DataFrame(X_train, columns=prepare.get_feature_names_out())
+print("\nFirst prepared rows:\n", ready.iloc[:5, :4].round(2).to_string())
